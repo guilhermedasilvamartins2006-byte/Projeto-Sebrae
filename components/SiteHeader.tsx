@@ -5,6 +5,7 @@ const navigation = [
   { label: "Simulador", href: "#simulador" },
   { label: "Como funciona", href: "#como-funciona" },
   { label: "Benefícios", href: "#beneficios" },
+  { label: "Planos", href: "#planos" },
   { label: "Dúvidas", href: "#duvidas" },
 ];
 

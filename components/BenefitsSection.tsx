@@ -5,22 +5,22 @@ const benefits = [
   {
     icon: "clock" as const,
     eyebrow: "Tempo",
-    title: "Enxergue a operação por inteiro",
-    description: "Coloque as horas de funcionamento e a necessidade de cobertura no mesmo quadro.",
+    title: "Simule a economia real",
+    description: "Compare reorganização de turnos, horas extras e contratação para encontrar alternativas.",
     className: "benefit-card--mint",
   },
   {
     icon: "chart" as const,
     eyebrow: "Cenários",
-    title: "Compare antes de escolher",
-    description: "Veja como a capacidade muda em cada jornada e descubra onde está a diferença.",
+    title: "Regras e modelos por setor",
+    description: "Explore jornadas e modelos operacionais adequados à realidade do seu segmento.",
     className: "benefit-card--blue",
   },
   {
     icon: "shield" as const,
     eyebrow: "Transparência",
-    title: "Entenda as premissas",
-    description: "Cada estimativa deixa visíveis os valores usados para você conferir os números.",
+    title: "Acompanhe cada fase",
+    description: "Organize pendências, trocas e alertas de jornada em uma visão contínua da operação.",
     className: "benefit-card--cream",
   },
 ];

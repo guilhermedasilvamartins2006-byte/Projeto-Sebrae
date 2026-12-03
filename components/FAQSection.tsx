@@ -2,6 +2,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
 
 const questions = [
   {
+    question: "Posso começar um teste grátis de 7 dias agora?",
+    answer:
+      "O teste de 7 dias faz parte da proposta comercial do produto. Esta demonstração ainda não tem cadastro, exportação, integração com WhatsApp ou contratação; você pode usar o simulador sem enviar seus dados.",
+  },
+  {
     question: "Preciso informar dados reais da minha empresa?",
     answer:
       "Não. A demonstração abre com dados fictícios e os valores editados ficam apenas no navegador durante o uso. Eles não são enviados nem salvos.",

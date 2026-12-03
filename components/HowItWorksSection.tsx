@@ -5,20 +5,20 @@ const steps = [
   {
     number: "01",
     icon: "users" as const,
-    title: "Conte como funciona hoje",
-    description: "Informe os dias de operação, o tamanho da equipe e a cobertura que o negócio precisa.",
+    title: "Informe sua operação",
+    description: "Adicione horário de funcionamento, tamanho da equipe e cobertura necessária.",
   },
   {
     number: "02",
     icon: "chart" as const,
-    title: "Compare as jornadas",
-    description: "Veja a capacidade semanal nos cenários de 44, 42 e 40 horas por pessoa.",
+    title: "Compare alternativas",
+    description: "Avalie diferentes jornadas e veja o impacto de redistribuir turnos ou ampliar a equipe.",
   },
   {
     number: "03",
     icon: "calendar" as const,
-    title: "Encontre um caminho",
-    description: "Use os números para avaliar a redistribuição dos horários e a cobertura adicional.",
+    title: "Planeje os próximos passos",
+    description: "Use as estimativas para conversar com RH, contabilidade e sua equipe antes de decidir.",
   },
 ];
 
