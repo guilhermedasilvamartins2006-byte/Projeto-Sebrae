@@ -9,19 +9,19 @@ export default function HeroSection() {
         <div className="hero__copy">
           <div className="hero__eyebrow">
             <span className="status-dot" />
-            Planeje a transição com clareza
+            Planejamento de escala para pequenos negócios
           </div>
           <h1>
-            Sua operação pronta para uma nova <span>escala.</span>
+            Monte uma escala 5x2 com mais <span>clareza.</span>
           </h1>
           <p className="hero__description">
-            Entenda a cobertura da equipe, compare cenários e veja onde cada hora faz diferença
-            antes de mudar a rotina do seu negócio.
+            Simule cobertura, compare jornadas e estime o impacto na equipe antes de reorganizar
+            turnos, horas extras ou contratações.
           </p>
 
           <div className="hero__actions">
             <a className="button button--primary" href="#simulador">
-              Experimentar simulador <Icon name="arrow-right" size={18} />
+              Simular minha operação <Icon name="arrow-right" size={18} />
             </a>
             <a className="text-link" href="#como-funciona">
               Ver como funciona <Icon name="arrow-down" size={16} />
@@ -29,8 +29,8 @@ export default function HeroSection() {
           </div>
 
           <div className="hero__signals" aria-label="Características da demonstração">
-            <span><Icon name="check" size={16} /> Sem cadastro</span>
-            <span><Icon name="check" size={16} /> Dados no seu navegador</span>
+            <span><Icon name="check" size={16} /> Simulação gratuita</span>
+            <span><Icon name="check" size={16} /> Sem cadastro nesta demonstração</span>
           </div>
         </div>
 

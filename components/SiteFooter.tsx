@@ -17,6 +17,7 @@ export default function SiteFooter() {
           <div className="site-footer__links">
             <a href="#simulador">Simulador</a>
             <a href="#como-funciona">Como funciona</a>
+            <a href="#planos">Planos</a>
             <a href="#duvidas">Dúvidas</a>
             <a href="#inicio">Voltar ao topo <Icon name="arrow-up-right" size={15} /></a>
           </div>
