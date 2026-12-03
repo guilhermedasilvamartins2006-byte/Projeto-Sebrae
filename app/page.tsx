@@ -6,6 +6,7 @@ import SchedulePreview from "@/components/SchedulePreview";
 import SimulatorSection from "@/components/SimulatorSection";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import PlansSection from "@/components/PlansSection";
 
 export default function HomePage() {
   return (
@@ -17,6 +18,7 @@ export default function HomePage() {
         <HowItWorksSection />
         <BenefitsSection />
         <SchedulePreview />
+        <PlansSection />
         <FAQSection />
       </main>
       <SiteFooter />
