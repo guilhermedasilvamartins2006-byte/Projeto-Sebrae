@@ -23,7 +23,17 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        {children}
+        <aside className="demo-watermark" aria-label="Esta é uma versão de demonstração">
+          <svg className="demo-watermark__icon" aria-hidden="true" viewBox="0 0 16 16" fill="none">
+            <rect x="1.5" y="2" width="13" height="9.5" rx="2" />
+            <path d="M5.5 14h5M8 11.5V14" />
+            <circle cx="8" cy="6.75" r="1.5" />
+          </svg>
+          <span>DEMO</span>
+        </aside>
+      </body>
     </html>
   );
 }
