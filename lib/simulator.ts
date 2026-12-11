@@ -33,6 +33,22 @@ export interface SimulationResult {
   scenarios: ScenarioResult[];
 }
 
+export interface MonthlyAgendaInputs extends Pick<SimulationInputs,
+  "openingDays" | "openingHoursPerDay" | "requiredPeopleAtOnce" | "averageMonthlySalary"
+> {
+  daysInMonth: number;
+  scheduledHours: number;
+}
+
+export interface MonthlyAgendaResult {
+  estimatedOpeningDays: number;
+  requiredHours: number;
+  scheduledHours: number;
+  uncoveredHours: number;
+  surplusHours: number;
+  salaryEstimates: Array<{ weeklyHours: WeeklyHourScenario; amount: number }>;
+}
+
 export type SimulationField = keyof SimulationInputs;
 
 export const DEFAULT_SIMULATION_INPUTS: SimulationInputs = {
@@ -114,6 +130,40 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
   });
 
   return { requiredWeeklyHours, scenarios };
+}
+
+export function calculateMonthlyAgenda(inputs: MonthlyAgendaInputs): MonthlyAgendaResult | null {
+  if (
+    !Number.isFinite(inputs.daysInMonth) || inputs.daysInMonth < 28 || inputs.daysInMonth > 31 ||
+    !Number.isFinite(inputs.scheduledHours) || inputs.scheduledHours < 0 ||
+    validateSimulationInputs({
+      openingDays: inputs.openingDays,
+      openingHoursPerDay: inputs.openingHoursPerDay,
+      requiredPeopleAtOnce: inputs.requiredPeopleAtOnce,
+      currentEmployees: 1,
+      averageMonthlySalary: inputs.averageMonthlySalary,
+    }).length > 0
+  ) {
+    return null;
+  }
+
+  const estimatedOpeningDays = inputs.daysInMonth * (inputs.openingDays / 7);
+  const requiredHours = estimatedOpeningDays * inputs.openingHoursPerDay * inputs.requiredPeopleAtOnce;
+  const uncoveredHours = Math.max(0, requiredHours - inputs.scheduledHours);
+  const surplusHours = Math.max(0, inputs.scheduledHours - requiredHours);
+  const salaryEstimates = WEEKLY_HOUR_SCENARIOS.map((weeklyHours) => ({
+    weeklyHours,
+    amount: (uncoveredHours * inputs.averageMonthlySalary) / DIVISORS_BY_WEEKLY_HOURS[weeklyHours],
+  }));
+
+  return {
+    estimatedOpeningDays,
+    requiredHours,
+    scheduledHours: inputs.scheduledHours,
+    uncoveredHours,
+    surplusHours,
+    salaryEstimates,
+  };
 }
 
 export function formatCurrency(value: number): string {

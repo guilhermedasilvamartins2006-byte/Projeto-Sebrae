@@ -1,19 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Icon from "@/components/ui/Icon";
 import SectionHeading from "@/components/ui/SectionHeading";
 import NumberField from "@/components/simulator/NumberField";
 import ScenarioCard from "@/components/simulator/ScenarioCard";
+import { useSimulation } from "@/components/simulator/SimulationProvider";
 import {
   calculateSimulation,
-  DEFAULT_SIMULATION_INPUTS,
   formatHours,
   SIMULATION_FIELD_RULES,
   validateSimulationInputs,
   validateSimulationField,
   type SimulationField,
-  type SimulationInputs,
 } from "@/lib/simulator";
 
 const fieldOrder: SimulationField[] = [
@@ -58,17 +57,9 @@ const fieldPresentation: Record<SimulationField, { id: string; label: string; pr
 };
 
 export default function SimulatorSection() {
-  const [inputs, setInputs] = useState<SimulationInputs>(DEFAULT_SIMULATION_INPUTS);
+  const { inputs, updateField, resetInputs } = useSimulation();
   const validationErrors = useMemo(() => validateSimulationInputs(inputs), [inputs]);
   const result = useMemo(() => calculateSimulation(inputs), [inputs]);
-
-  function updateField(field: SimulationField, value: number) {
-    setInputs((current) => ({ ...current, [field]: value }));
-  }
-
-  function resetInputs() {
-    setInputs({ ...DEFAULT_SIMULATION_INPUTS });
-  }
 
   return (
     <section className="section simulator-section section-anchor" id="simulador">

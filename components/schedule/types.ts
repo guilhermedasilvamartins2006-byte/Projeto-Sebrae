@@ -13,8 +13,8 @@ export interface ScheduleDay {
 }
 
 export type ScheduleEntry =
-  | { kind: "shift"; label: string }
-  | { kind: "rest"; label: "Folga" };
+  | { kind: "shift"; label: string; hours: number }
+  | { kind: "rest"; label: "Folga"; hours: 0 };
 
 export interface ScheduleWorker {
   id: string;

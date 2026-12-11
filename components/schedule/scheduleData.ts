@@ -1,7 +1,7 @@
 import type { ScheduleDay, ScheduleEntry, ScheduleWorker } from "./types";
 
-const shift = (label: string): ScheduleEntry => ({ kind: "shift", label });
-const rest: ScheduleEntry = { kind: "rest", label: "Folga" };
+const shift = (label: string): ScheduleEntry => ({ kind: "shift", label, hours: 8 });
+const rest: ScheduleEntry = { kind: "rest", label: "Folga", hours: 0 };
 
 export const scheduleDays = [
   { key: "monday", label: "Segunda-feira" },
