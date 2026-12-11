@@ -1,6 +1,5 @@
 import Icon from "@/components/ui/Icon";
 import ScheduleBoard from "@/components/schedule/ScheduleBoard";
-import { sampleSchedule, scheduleDays } from "@/components/schedule/scheduleData";
 
 export default function SchedulePreview() {
   return (
@@ -21,7 +20,7 @@ export default function SchedulePreview() {
           </div>
         </div>
 
-        <ScheduleBoard days={scheduleDays} workers={sampleSchedule} />
+        <ScheduleBoard />
       </div>
     </section>
   );
