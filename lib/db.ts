@@ -127,7 +127,9 @@ type DbGlobal = typeof globalThis & {
 export function resolveDbPath(): string {
   const configured = process.env.STE_DB_PATH?.trim();
   if (configured) {
-    return path.isAbsolute(configured) ? configured : path.resolve(process.cwd(), configured);
+    return path.isAbsolute(configured)
+      ? configured
+      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), configured);
   }
   return path.resolve(process.cwd(), "data", "ste.db");
 }

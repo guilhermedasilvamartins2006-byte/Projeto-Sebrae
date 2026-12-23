@@ -32,18 +32,34 @@ test("API integration suite: health, auth, CRUD, isolation, templates, leads, CS
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ste-api-test-"));
   const dbPath = path.join(tmpDir, "test.db");
 
-  const proc = spawn("npm", ["run", "start", "--", "-H", "127.0.0.1", "-p", String(PORT)], {
-    env: {
-      ...process.env,
-      STE_DB_PATH: dbPath,
-      STE_COOKIE_SECURE: "false",
-      NODE_ENV: "production",
+  const proc = spawn(
+    process.execPath,
+    ["./node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(PORT)],
+    {
+      env: {
+        ...process.env,
+        STE_DB_PATH: dbPath,
+        STE_COOKIE_SECURE: "false",
+        NODE_ENV: "production",
+      },
+      stdio: "ignore",
     },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  );
 
-  t.after(() => {
-    proc.kill("SIGTERM");
+  t.after(async () => {
+    if (proc.exitCode === null) {
+      proc.kill("SIGTERM");
+      await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          proc.kill("SIGKILL");
+          resolve();
+        }, 3000);
+        proc.once("exit", () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 

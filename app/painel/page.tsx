@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Icon from "@/components/ui/Icon";
 import { getCurrentUser } from "@/lib/auth";
 import { getDashboardStats, listSchedules, listSimulations } from "@/lib/repositories";
@@ -11,7 +12,8 @@ export const metadata = {
 };
 
 export default async function PainelPage() {
-  const user = (await getCurrentUser())!;
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/painel");
   const stats = getDashboardStats(user.id);
   const simulations = listSimulations(user.id).slice(0, 4);
   const schedules = listSchedules(user.id).slice(0, 4);

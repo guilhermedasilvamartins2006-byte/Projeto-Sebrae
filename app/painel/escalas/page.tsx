@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import SchedulesManager from "@/components/SchedulesManager";
 import { getCurrentUser } from "@/lib/auth";
 import { listSchedules } from "@/lib/repositories";
@@ -9,7 +10,8 @@ export const metadata = {
 };
 
 export default async function PainelEscalasPage() {
-  const user = (await getCurrentUser())!;
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/painel/escalas");
   const schedules = listSchedules(user.id);
   return <SchedulesManager initialSchedules={schedules} />;
 }
