@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import type { SimulationRecord } from "@/lib/repositories";
-import { formatHours } from "@/lib/simulator";
+import { formatCurrency, formatHours } from "@/lib/simulator";
 
 export default function SimulationsManager({ initialSimulations }: { initialSimulations: SimulationRecord[] }) {
   const [items, setItems] = useState(initialSimulations);
@@ -77,10 +77,10 @@ export default function SimulationsManager({ initialSimulations }: { initialSimu
             <thead>
               <tr>
                 <th>Cenário</th>
-                <th>Segmento</th>
+                <th>Regime / Segmento</th>
                 <th>Operação</th>
                 <th>Equipe</th>
-                <th>Necessidade</th>
+                <th>Custo est. (equipe)</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -88,10 +88,23 @@ export default function SimulationsManager({ initialSimulations }: { initialSimu
               {items.map((sim) => (
                 <tr key={sim.id}>
                   <td><strong>{sim.name}</strong></td>
-                  <td>{sim.segment}</td>
+                  <td>
+                    <div>{sim.segment}</div>
+                    {sim.results.currentTeamCost ? (
+                      <span className="badge badge--info" style={{ marginTop: 4 }}>
+                        {sim.results.currentTeamCost.regimeShortName}
+                      </span>
+                    ) : null}
+                  </td>
                   <td>{sim.inputs.openingDays}d × {sim.inputs.openingHoursPerDay}h</td>
                   <td>{sim.inputs.currentEmployees} pessoas</td>
-                  <td>{formatHours(sim.results.requiredWeeklyHours)}h/sem</td>
+                  <td>
+                    <strong>
+                      {sim.results.currentTeamCost
+                        ? formatCurrency(sim.results.currentTeamCost.totalEmployerMonthly)
+                        : `${formatHours(sim.results.requiredWeeklyHours)}h/sem`}
+                    </strong>
+                  </td>
                   <td>
                     <div className="action-row">
                       <Link href={`/simulador?id=${sim.id}`} className="button button--small button--outline">

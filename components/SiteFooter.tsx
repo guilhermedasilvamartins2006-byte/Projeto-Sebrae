@@ -24,6 +24,7 @@ export default function SiteFooter() {
             <h3>Produto</h3>
             <ul>
               <li><Link href="/simulador">Simulador 5x2</Link></li>
+              <li><Link href="/tributacao">Tributação e Encargos</Link></li>
               <li><Link href="/escalas">Montador de Escalas</Link></li>
               <li><Link href="/modelos">Modelos por Setor</Link></li>
               <li><Link href="/planos">Planos e Contato</Link></li>

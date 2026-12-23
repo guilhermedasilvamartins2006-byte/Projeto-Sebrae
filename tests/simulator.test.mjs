@@ -31,7 +31,7 @@ test("calculateSimulation computes 44h, 42h, and 40h scenarios accurately", () =
   assert.equal(s40.divisor, 200);
   assert.equal(s40.availableWeeklyHours, 80);
   assert.equal(s40.uncoveredHours, 4);
-  assert.equal(s40.grossSalaryEquivalent, (4 / 40) * 1500);
+  assert.equal(s40.grossSalaryEquivalent, (4 / 40) * DEFAULT_SIMULATION_INPUTS.averageMonthlySalary);
 });
 
 test("calculateSimulation applies optional didactic charges percent", () => {

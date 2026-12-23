@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import NumberField from "@/components/simulator/NumberField";
 import ScenarioCard from "@/components/simulator/ScenarioCard";
+import TaxBreakdownReport from "@/components/TaxBreakdownReport";
 import Icon from "@/components/ui/Icon";
 import type { SimulationRecord, TemplateRecord } from "@/lib/repositories";
 import {
   calculateSimulation,
-  DEFAULT_CHARGES_PERCENT,
   DEFAULT_SIMULATION_INPUTS,
   formatCurrency,
   formatHours,
@@ -18,12 +18,20 @@ import {
   type SimulationField,
   type SimulationInputs,
 } from "@/lib/simulator";
+import {
+  calculateEmployerCostBreakdown,
+  DEFAULT_TAX_SETTINGS,
+  TAX_REGIMES,
+  type TaxRegimeId,
+  type TaxSettings,
+} from "@/lib/taxation";
 import { SEGMENT_OPTIONS } from "@/lib/validation";
 
 interface SimulatorWorkspaceProps {
   initialUser: { id: string; name: string } | null;
   initialSimulation: SimulationRecord | null;
   initialTemplate: TemplateRecord | null;
+  initialRegime?: TaxRegimeId;
   initialSaved: SimulationRecord[];
 }
 
@@ -67,7 +75,7 @@ const fieldMeta: Record<
     id: "sim-average-salary",
     label: "Salário bruto mensal médio",
     prefix: "R$",
-    description: "Referência didática sem encargos obrigatórios.",
+    description: "Salário mínimo nacional 2026: R$ 1.621,00.",
   },
 };
 
@@ -75,10 +83,21 @@ export default function SimulatorWorkspace({
   initialUser,
   initialSimulation,
   initialTemplate,
+  initialRegime,
   initialSaved,
 }: SimulatorWorkspaceProps) {
+  const defaultTax: TaxSettings = initialSimulation?.inputs.taxSettings
+    ? initialSimulation.inputs.taxSettings
+    : {
+        ...DEFAULT_TAX_SETTINGS,
+        regime: initialRegime ?? DEFAULT_TAX_SETTINGS.regime,
+      };
+
   const startInputs: SimulationInputs = initialSimulation
-    ? initialSimulation.inputs
+    ? {
+        ...initialSimulation.inputs,
+        taxSettings: defaultTax,
+      }
     : initialTemplate
       ? {
           openingDays: initialTemplate.openingDays,
@@ -86,10 +105,12 @@ export default function SimulatorWorkspace({
           requiredPeopleAtOnce: initialTemplate.requiredPeopleAtOnce,
           currentEmployees: initialTemplate.currentEmployees,
           averageMonthlySalary: initialTemplate.averageMonthlySalary,
-          includeCharges: false,
-          chargesPercent: DEFAULT_CHARGES_PERCENT,
+          taxSettings: defaultTax,
         }
-      : { ...DEFAULT_SIMULATION_INPUTS };
+      : {
+          ...DEFAULT_SIMULATION_INPUTS,
+          taxSettings: defaultTax,
+        };
 
   const [simId, setSimId] = useState<string | null>(initialSimulation?.id ?? null);
   const [name, setName] = useState<string>(
@@ -100,6 +121,7 @@ export default function SimulatorWorkspace({
   );
   const [notes, setNotes] = useState<string>(initialSimulation?.notes ?? "");
   const [inputs, setInputs] = useState<SimulationInputs>(startInputs);
+  const [taxSettings, setTaxSettings] = useState<TaxSettings>(defaultTax);
   const [savedList, setSavedList] = useState<SimulationRecord[]>(initialSaved);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
@@ -113,8 +135,25 @@ export default function SimulatorWorkspace({
     }
   }, [initialTemplate]);
 
-  const errors = useMemo(() => validateSimulationInputs(inputs), [inputs]);
-  const result = useMemo(() => calculateSimulation(inputs), [inputs]);
+  const effectiveInputs = useMemo<SimulationInputs>(
+    () => ({ ...inputs, taxSettings }),
+    [inputs, taxSettings],
+  );
+
+  const errors = useMemo(() => validateSimulationInputs(effectiveInputs), [effectiveInputs]);
+  const result = useMemo(() => calculateSimulation(effectiveInputs), [effectiveInputs]);
+  const singleEmployeeBreakdown = useMemo(
+    () =>
+      calculateEmployerCostBreakdown(
+        Number.isFinite(inputs.averageMonthlySalary) ? inputs.averageMonthlySalary : 0,
+        taxSettings,
+        1,
+      ),
+    [inputs.averageMonthlySalary, taxSettings],
+  );
+
+  const activeRegimeMeta =
+    TAX_REGIMES.find((r) => r.id === taxSettings.regime) ?? TAX_REGIMES[0];
 
   function updateField(field: SimulationField, value: number) {
     setInputs((current) => ({ ...current, [field]: value }));
@@ -125,7 +164,8 @@ export default function SimulatorWorkspace({
     setName("Meu cenário 5x2");
     setSegment("lojas-e-mercados");
     setNotes("");
-    setInputs({ ...DEFAULT_SIMULATION_INPUTS });
+    setTaxSettings({ ...DEFAULT_TAX_SETTINGS });
+    setInputs({ ...DEFAULT_SIMULATION_INPUTS, taxSettings: { ...DEFAULT_TAX_SETTINGS } });
     setFeedback({ type: "info", text: "Valores de exemplo restaurados." });
   }
 
@@ -156,7 +196,7 @@ export default function SimulatorWorkspace({
           name: saveAsNew ? `${name} (cópia)` : name,
           segment,
           notes,
-          inputs,
+          inputs: effectiveInputs,
         }),
       });
       const data = await response.json();
@@ -190,6 +230,7 @@ export default function SimulatorWorkspace({
     setSegment(sim.segment);
     setNotes(sim.notes);
     setInputs(sim.inputs);
+    setTaxSettings(sim.inputs.taxSettings ?? { ...DEFAULT_TAX_SETTINGS });
     setFeedback({ type: "info", text: `Simulação "${sim.name}" carregada para edição.` });
   }
 
@@ -204,10 +245,12 @@ export default function SimulatorWorkspace({
 
   function exportCsv() {
     if (!result) return;
-    const header = "Cenario,Horas Semanais,Divisor,Necessidade (h),Capacidade (h),Deficit (h),Folga (h),Equivalentes,Salario Proporcional,Total com Encargos";
+    const header =
+      "Cenario,Regime,Horas Semanais,Divisor,Necessidade (h),Capacidade (h),Deficit (h),Folga (h),Equivalentes,Salario Proporcional,Total com Encargos,Hora Extra 50% + DSR + Encargos";
     const rows = result.scenarios.map((s) =>
       [
         `"${name.replaceAll('"', '""')}"`,
+        `"${activeRegimeMeta.shortName}"`,
         s.weeklyHours,
         s.divisor,
         s.requiredWeeklyHours,
@@ -217,6 +260,7 @@ export default function SimulatorWorkspace({
         s.fullTimeEquivalent.toFixed(2),
         s.grossSalaryEquivalent.toFixed(2),
         s.estimatedWithCharges.toFixed(2),
+        (s.overtimeAlternative?.totalMonthly ?? 0).toFixed(2),
       ].join(","),
     );
     const blob = new Blob([[header, ...rows].join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -248,11 +292,11 @@ export default function SimulatorWorkspace({
       ) : null}
 
       <div className="simulator-layout">
-        <section className="panel stack-md" aria-label="Parâmetros da simulação">
+        <section className="panel stack-md no-print" aria-label="Parâmetros da simulação">
           <div className="panel__header" style={{ marginBottom: 0 }}>
             <div>
               <h2>Parâmetros da operação</h2>
-              <p className="panel__subtitle">Ajuste os números e acompanhe o impacto em tempo real.</p>
+              <p className="panel__subtitle">Ajuste os números e o regime tributário.</p>
             </div>
             <button type="button" className="button button--small button--ghost" onClick={restoreDefaults}>
               <Icon name="refresh" size={15} /> Restaurar
@@ -311,35 +355,159 @@ export default function SimulatorWorkspace({
           </div>
 
           <div className="panel panel--compact stack-sm" style={{ background: "rgba(6, 24, 44, 0.72)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <strong style={{ fontSize: "0.9rem" }}>Regime tributário (2026)</strong>
+              <Link href="/tributacao" className="text-link" style={{ fontSize: "0.78rem" }}>
+                Comparar regimes
+              </Link>
+            </div>
+            <div className="field">
+              <label htmlFor="sim-regime">Enquadramento</label>
+              <select
+                id="sim-regime"
+                className="select"
+                value={taxSettings.regime}
+                onChange={(e) =>
+                  setTaxSettings((prev) => ({
+                    ...prev,
+                    regime: e.target.value as TaxRegimeId,
+                  }))
+                }
+              >
+                {TAX_REGIMES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.shortName}
+                  </option>
+                ))}
+              </select>
+              <p className="field__hint">{activeRegimeMeta.legalBasis}</p>
+            </div>
+
             <label className="checkbox-row">
               <input
                 type="checkbox"
-                checked={Boolean(inputs.includeCharges)}
+                checked={taxSettings.includeProvisions}
                 onChange={(e) =>
-                  setInputs((prev) => ({
-                    ...prev,
-                    includeCharges: e.target.checked,
-                    chargesPercent: prev.chargesPercent ?? DEFAULT_CHARGES_PERCENT,
-                  }))
+                  setTaxSettings((prev) => ({ ...prev, includeProvisions: e.target.checked }))
                 }
               />
-              Incluir encargos didáticos estimados
+              Incluir provisões (13º, férias+1/3 e reflexos)
             </label>
-            {inputs.includeCharges ? (
-              <NumberField
-                id="sim-charges"
-                label="Percentual estimado de encargos"
-                min={0}
-                max={120}
-                step={1}
-                value={inputs.chargesPercent ?? DEFAULT_CHARGES_PERCENT}
-                suffix="%"
-                description="Referência ilustrativa (ex.: 68%). Não substitui cálculo de folha."
-                onValueChange={(nextValue) =>
-                  setInputs((prev) => ({ ...prev, chargesPercent: nextValue }))
+
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={taxSettings.includeFgtsFineProvision}
+                onChange={(e) =>
+                  setTaxSettings((prev) => ({ ...prev, includeFgtsFineProvision: e.target.checked }))
                 }
               />
-            ) : null}
+              Provisão multa rescisória FGTS (40%)
+            </label>
+
+            <details>
+              <summary style={{ cursor: "pointer", fontSize: "0.82rem", color: "var(--accent-bright)", fontWeight: 700, paddingTop: 4 }}>
+                Ajustes avançados (RAT, FAP, Terceiros, VT/VR)
+              </summary>
+              <div className="stack-sm" style={{ marginTop: 10 }}>
+                {activeRegimeMeta.allowsCustomRat ? (
+                  <div className="form-grid">
+                    <div className="field">
+                      <label htmlFor="sim-rat">RAT (%)</label>
+                      <select
+                        id="sim-rat"
+                        className="select"
+                        value={taxSettings.ratRate}
+                        onChange={(e) =>
+                          setTaxSettings((prev) => ({ ...prev, ratRate: Number(e.target.value) }))
+                        }
+                      >
+                        <option value={1}>1% (leve)</option>
+                        <option value={2}>2% (médio)</option>
+                        <option value={3}>3% (grave)</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="sim-fap">FAP (0,5–2,0)</label>
+                      <input
+                        id="sim-fap"
+                        type="number"
+                        min={0.5}
+                        max={2}
+                        step={0.05}
+                        className="input"
+                        value={taxSettings.fap}
+                        onChange={(e) =>
+                          setTaxSettings((prev) => ({ ...prev, fap: Number(e.target.value) || 1 }))
+                        }
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                {activeRegimeMeta.allowsCustomTerceiros ? (
+                  <div className="field">
+                    <label htmlFor="sim-terceiros">Terceiros / Sistema S (%)</label>
+                    <input
+                      id="sim-terceiros"
+                      type="number"
+                      min={0}
+                      max={10}
+                      step={0.1}
+                      className="input"
+                      value={taxSettings.terceirosRate}
+                      onChange={(e) =>
+                        setTaxSettings((prev) => ({
+                          ...prev,
+                          terceirosRate: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
+                        }))
+                      }
+                    />
+                  </div>
+                ) : null}
+
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="sim-vt">VT total / pessoa (R$)</label>
+                    <input
+                      id="sim-vt"
+                      type="number"
+                      min={0}
+                      max={5000}
+                      step={10}
+                      className="input"
+                      value={taxSettings.vtMonthlyTotal}
+                      onChange={(e) =>
+                        setTaxSettings((prev) => ({
+                          ...prev,
+                          vtMonthlyTotal: Math.max(0, Number(e.target.value) || 0),
+                        }))
+                      }
+                    />
+                    <span className="field__hint">Desconta até 6% do salário bruto.</span>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="sim-vr">VA/VR empresa (R$)</label>
+                    <input
+                      id="sim-vr"
+                      type="number"
+                      min={0}
+                      max={5000}
+                      step={10}
+                      className="input"
+                      value={taxSettings.vrMonthlyCompany}
+                      onChange={(e) =>
+                        setTaxSettings((prev) => ({
+                          ...prev,
+                          vrMonthlyCompany: Math.max(0, Number(e.target.value) || 0),
+                        }))
+                      }
+                    />
+                    <span className="field__hint">Opcional / PAT.</span>
+                  </div>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div className="field">
@@ -387,12 +555,12 @@ export default function SimulatorWorkspace({
               <div className="panel">
                 <div className="panel__header">
                   <div>
-                    <p className="eyebrow">Resumo da necessidade</p>
+                    <p className="eyebrow">Resumo da necessidade · {activeRegimeMeta.shortName}</p>
                     <h2>
                       {formatHours(result.requiredWeeklyHours)} horas semanais de cobertura
                     </h2>
                   </div>
-                  <div className="action-row">
+                  <div className="action-row no-print">
                     <button type="button" className="button button--small button--outline" onClick={exportCsv}>
                       <Icon name="download" size={15} /> Exportar CSV
                     </button>
@@ -404,7 +572,10 @@ export default function SimulatorWorkspace({
 
                 <div className="bars-chart">
                   {result.scenarios.map((scenario) => {
-                    const max = Math.max(result.requiredWeeklyHours, ...result.scenarios.map((s) => s.availableWeeklyHours));
+                    const max = Math.max(
+                      result.requiredWeeklyHours,
+                      ...result.scenarios.map((s) => s.availableWeeklyHours),
+                    );
                     const width = max > 0 ? Math.min(100, (scenario.availableWeeklyHours / max) * 100) : 0;
                     const hasGap = scenario.uncoveredHours > 0;
                     return (
@@ -435,9 +606,20 @@ export default function SimulatorWorkspace({
                 ))}
               </div>
 
+              <TaxBreakdownReport
+                title={name}
+                teamBreakdown={result.currentTeamCost}
+                singleEmployeeBreakdown={singleEmployeeBreakdown}
+                scenarioBreakdowns={result.scenarios.map((s) => ({
+                  weeklyHours: s.weeklyHours,
+                  breakdown: s.taxBreakdown,
+                  overtime: s.overtimeAlternative,
+                }))}
+              />
+
               <div className="panel">
                 <div className="panel__header">
-                  <h3>Tabela comparativa completa</h3>
+                  <h3>Tabela comparativa de cobertura e custo</h3>
                 </div>
                 <div className="table-wrap">
                   <table className="data-table">
@@ -448,8 +630,8 @@ export default function SimulatorWorkspace({
                         <th>Capacidade</th>
                         <th>Déficit / Folga</th>
                         <th>Pessoas eq.</th>
-                        <th>Hora ref.</th>
-                        <th>Salário prop.</th>
+                        <th>Contratação c/ encargos</th>
+                        <th>HE 50% + DSR c/ encargos</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -464,12 +646,14 @@ export default function SimulatorWorkspace({
                               : `+${formatHours(s.spareHours)}h`}
                           </td>
                           <td>{formatHours(s.fullTimeEquivalent)}</td>
-                          <td>{formatCurrency(s.hourlyReference)}</td>
                           <td>
                             {s.uncoveredHours > 0
-                              ? formatCurrency(
-                                  s.chargesPercentApplied > 0 ? s.estimatedWithCharges : s.grossSalaryEquivalent,
-                                )
+                              ? formatCurrency(s.estimatedWithCharges)
+                              : "R$ 0,00"}
+                          </td>
+                          <td>
+                            {s.overtimeAlternative
+                              ? formatCurrency(s.overtimeAlternative.totalMonthly)
                               : "R$ 0,00"}
                           </td>
                         </tr>
@@ -477,9 +661,6 @@ export default function SimulatorWorkspace({
                     </tbody>
                   </table>
                 </div>
-                <p className="field__hint" style={{ marginTop: 12 }}>
-                  Estimativa didática baseada nos divisores 220 (44h), 210 (42h) e 200 (40h). Não substitui análise de folha ou convenção coletiva.
-                </p>
               </div>
             </>
           ) : (
@@ -497,7 +678,7 @@ export default function SimulatorWorkspace({
           )}
 
           {initialUser ? (
-            <div className="panel">
+            <div className="panel no-print">
               <div className="panel__header">
                 <h3>Simulações salvas ({savedList.length})</h3>
                 <Link href="/painel/simulacoes" className="text-link">

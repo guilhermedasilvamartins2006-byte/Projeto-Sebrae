@@ -29,12 +29,12 @@ const tools = [
     cta: "Explorar modelos",
   },
   {
-    href: "/planos",
-    icon: "building" as const,
-    title: "Planos e Teste Grátis",
+    href: "/tributacao",
+    icon: "shield" as const,
+    title: "Tributação e Encargos 2026",
     description:
-      "Compare Básico e Pro com opção anual (-20%) e solicite acesso ao teste guiado de 7 dias para sua operação.",
-    cta: "Ver planos",
+      "Compare Simples Nacional, Anexo IV, Lucro Presumido/Real e MEI com mini-relatórios detalhados por imposto, provisão e base legal.",
+    cta: "Comparar regimes",
   },
 ];
 

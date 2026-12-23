@@ -129,14 +129,26 @@ test("API integration suite: health, auth, CRUD, isolation, templates, leads, CS
         openingHoursPerDay: 12,
         requiredPeopleAtOnce: 1,
         currentEmployees: 2,
-        averageMonthlySalary: 1600,
+        averageMonthlySalary: 1621,
         includeCharges: true,
         chargesPercent: 50,
+        taxSettings: {
+          regime: "lucro_presumido_real",
+          ratRate: 2,
+          fap: 1,
+          terceirosRate: 5.8,
+          includeProvisions: true,
+          includeFgtsFineProvision: true,
+          vtMonthlyTotal: 200,
+          vrMonthlyCompany: 0,
+        },
       },
     }),
   });
   assert.equal(simCreate.status, 201);
-  const simId = (await simCreate.json()).simulation.id;
+  const simCreatedJson = await simCreate.json();
+  const simId = simCreatedJson.simulation.id;
+  assert.equal(simCreatedJson.simulation.results.currentTeamCost.regime, "lucro_presumido_real");
 
   const simPatch = await fetch(`${BASE_URL}/api/simulations/${simId}`, {
     method: "PATCH",

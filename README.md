@@ -49,7 +49,8 @@ O banco SQLite (`data/ste.db`) é criado e populado automaticamente de forma ide
 | Rota | Função |
 | --- | --- |
 | `/` | Home executiva STE com visão geral das ferramentas e CTAs |
-| `/simulador` | Simulador 44h / 42h / 40h com encargos didáticos, comparação visual, salvamento e exportação CSV |
+| `/simulador` | Simulador 44h / 42h / 40h com motor tributário 2026, mini-relatório por imposto/provisão, Hora Extra 50% vs contratação e exportação CSV |
+| `/tributacao` | Comparador dos 4 regimes tributários (Simples I/II/III/V, Anexo IV, Lucro Presumido/Real e MEI), tabelas INSS/IRRF 2026 e regras CLT 5x2 |
 | `/escalas` | Montador interativo 5x2 com sugestão automática, alertas de cobertura/folgas e exportação CSV/JSON |
 | `/modelos` | Catálogo filtrável por segmento com carregamento direto no simulador ou escalas |
 | `/planos` | Básico (`R$ 69,90/mês`) vs Pro (`R$ 149,90/mês`), toggle Mensal/Anual (-20%) e formulário de teste grátis |

@@ -22,6 +22,7 @@ const links: SidebarLink[] = [
   { href: "/painel/simulacoes", label: "Minhas Simulações", icon: "sliders" },
   { href: "/painel/equipes", label: "Equipes & Pessoas", icon: "users" },
   { href: "/painel/escalas", label: "Escalas 5x2", icon: "calendar" },
+  { href: "/tributacao", label: "Tributação 2026", icon: "shield" },
   { href: "/modelos", label: "Modelos por Setor", icon: "layers" },
   { href: "/painel/leads", label: "Solicitações / Leads", icon: "building", adminOnly: true },
 ];

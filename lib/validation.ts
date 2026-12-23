@@ -5,6 +5,7 @@ import {
   type SimulationInputs,
 } from "@/lib/simulator";
 import { WEEK_DAYS, type ScheduleRow, type ScheduleShifts } from "@/lib/schedule";
+import { DEFAULT_TAX_SETTINGS, isValidTaxRegime, type TaxSettings } from "@/lib/taxation";
 
 export interface ValidationResult<T> {
   ok: boolean;
@@ -104,6 +105,50 @@ export function validateSimulationPayload(
   }
 
   const inputsSource = asRecord(body.inputs) ?? body;
+  const rawTax = asRecord(inputsSource.taxSettings);
+  let taxSettings: TaxSettings | undefined;
+  if (rawTax) {
+    const regimeRaw = asTrimmedString(rawTax.regime);
+    if (!isValidTaxRegime(regimeRaw)) {
+      return { ok: false, error: "Regime tributário selecionado não é reconhecido." };
+    }
+    const ratRate = rawTax.ratRate !== undefined ? asFiniteNumber(rawTax.ratRate) : DEFAULT_TAX_SETTINGS.ratRate;
+    const fap = rawTax.fap !== undefined ? asFiniteNumber(rawTax.fap) : DEFAULT_TAX_SETTINGS.fap;
+    const terceirosRate =
+      rawTax.terceirosRate !== undefined ? asFiniteNumber(rawTax.terceirosRate) : DEFAULT_TAX_SETTINGS.terceirosRate;
+    const vtMonthlyTotal =
+      rawTax.vtMonthlyTotal !== undefined ? asFiniteNumber(rawTax.vtMonthlyTotal) : 0;
+    const vrMonthlyCompany =
+      rawTax.vrMonthlyCompany !== undefined ? asFiniteNumber(rawTax.vrMonthlyCompany) : 0;
+
+    if (!Number.isFinite(ratRate) || ratRate < 1 || ratRate > 3) {
+      return { ok: false, error: "Alíquota RAT deve estar entre 1% e 3%." };
+    }
+    if (!Number.isFinite(fap) || fap < 0.5 || fap > 2) {
+      return { ok: false, error: "FAP deve estar entre 0,5 e 2,0." };
+    }
+    if (!Number.isFinite(terceirosRate) || terceirosRate < 0 || terceirosRate > 10) {
+      return { ok: false, error: "Alíquota de Terceiros deve estar entre 0% e 10%." };
+    }
+    if (!Number.isFinite(vtMonthlyTotal) || vtMonthlyTotal < 0 || vtMonthlyTotal > 5000) {
+      return { ok: false, error: "Vale-transporte deve estar entre R$ 0 e R$ 5.000." };
+    }
+    if (!Number.isFinite(vrMonthlyCompany) || vrMonthlyCompany < 0 || vrMonthlyCompany > 5000) {
+      return { ok: false, error: "Vale-alimentação/refeição deve estar entre R$ 0 e R$ 5.000." };
+    }
+
+    taxSettings = {
+      regime: regimeRaw,
+      ratRate,
+      fap,
+      terceirosRate,
+      includeProvisions: rawTax.includeProvisions !== false,
+      includeFgtsFineProvision: rawTax.includeFgtsFineProvision !== false,
+      vtMonthlyTotal,
+      vrMonthlyCompany,
+    };
+  }
+
   const inputs: SimulationInputs = {
     openingDays: asFiniteNumber(inputsSource.openingDays),
     openingHoursPerDay: asFiniteNumber(inputsSource.openingHoursPerDay),
@@ -115,6 +160,7 @@ export function validateSimulationPayload(
       inputsSource.chargesPercent !== undefined
         ? asFiniteNumber(inputsSource.chargesPercent)
         : DEFAULT_CHARGES_PERCENT,
+    ...(taxSettings ? { taxSettings } : {}),
   };
 
   const errors = validateSimulationInputs(inputs);

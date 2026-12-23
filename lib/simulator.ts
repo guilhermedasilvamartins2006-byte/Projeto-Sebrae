@@ -1,3 +1,11 @@
+import {
+  calculateEmployerCostBreakdown,
+  calculateOvertimeAlternative,
+  type EmployerCostBreakdown,
+  type OvertimeAlternative,
+  type TaxSettings,
+} from "./taxation.ts";
+
 export const DIVISORS_BY_WEEKLY_HOURS = {
   44: 220,
   42: 210,
@@ -16,6 +24,7 @@ export interface SimulationInputs {
   averageMonthlySalary: number;
   includeCharges?: boolean;
   chargesPercent?: number;
+  taxSettings?: TaxSettings;
 }
 
 export interface ScenarioResult {
@@ -30,11 +39,14 @@ export interface ScenarioResult {
   grossSalaryEquivalent: number;
   estimatedWithCharges: number;
   chargesPercentApplied: number;
+  taxBreakdown?: EmployerCostBreakdown;
+  overtimeAlternative?: OvertimeAlternative;
 }
 
 export interface SimulationResult {
   requiredWeeklyHours: number;
   scenarios: ScenarioResult[];
+  currentTeamCost?: EmployerCostBreakdown;
 }
 
 export type SimulationField =
@@ -51,7 +63,7 @@ export const DEFAULT_SIMULATION_INPUTS: SimulationInputs = {
   openingHoursPerDay: 12,
   requiredPeopleAtOnce: 1,
   currentEmployees: 2,
-  averageMonthlySalary: 1500,
+  averageMonthlySalary: 1621,
   includeCharges: false,
   chargesPercent: DEFAULT_CHARGES_PERCENT,
 };
@@ -120,10 +132,18 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
   const requiredWeeklyHours =
     inputs.openingDays * inputs.openingHoursPerDay * inputs.requiredPeopleAtOnce;
 
-  const chargesPercentApplied =
+  const fallbackChargesPercent =
     inputs.includeCharges && Number.isFinite(inputs.chargesPercent)
       ? Math.max(0, Math.min(120, inputs.chargesPercent ?? DEFAULT_CHARGES_PERCENT))
       : 0;
+
+  const currentTeamCost = inputs.taxSettings
+    ? calculateEmployerCostBreakdown(
+        inputs.averageMonthlySalary * inputs.currentEmployees,
+        inputs.taxSettings,
+        inputs.currentEmployees,
+      )
+    : undefined;
 
   const scenarios = WEEKLY_HOUR_SCENARIOS.map((weeklyHours): ScenarioResult => {
     const divisor = DIVISORS_BY_WEEKLY_HOURS[weeklyHours];
@@ -134,8 +154,46 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
     const hourlyReference = inputs.averageMonthlySalary / divisor;
     const grossSalaryEquivalent =
       (uncoveredHours / weeklyHours) * inputs.averageMonthlySalary;
+
+    if (inputs.taxSettings) {
+      const fteNeeded = uncoveredHours / weeklyHours;
+      const taxBreakdown =
+        uncoveredHours > 0
+          ? calculateEmployerCostBreakdown(
+              grossSalaryEquivalent,
+              inputs.taxSettings,
+              Math.max(0.01, fteNeeded),
+            )
+          : undefined;
+      const overtimeAlternative =
+        uncoveredHours > 0 && taxBreakdown
+          ? calculateOvertimeAlternative({
+              uncoveredWeeklyHours: uncoveredHours,
+              hourlyReference,
+              settings: inputs.taxSettings,
+              hiringMonthlyCost: taxBreakdown.totalEmployerMonthly,
+            })
+          : undefined;
+
+      return {
+        weeklyHours,
+        divisor,
+        requiredWeeklyHours,
+        availableWeeklyHours,
+        uncoveredHours,
+        spareHours,
+        fullTimeEquivalent,
+        hourlyReference,
+        grossSalaryEquivalent,
+        estimatedWithCharges: taxBreakdown?.totalEmployerMonthly ?? 0,
+        chargesPercentApplied: taxBreakdown?.totalChargesPercent ?? 0,
+        taxBreakdown,
+        overtimeAlternative,
+      };
+    }
+
     const estimatedWithCharges =
-      grossSalaryEquivalent * (1 + chargesPercentApplied / 100);
+      grossSalaryEquivalent * (1 + fallbackChargesPercent / 100);
 
     return {
       weeklyHours,
@@ -148,11 +206,11 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
       hourlyReference,
       grossSalaryEquivalent,
       estimatedWithCharges,
-      chargesPercentApplied,
+      chargesPercentApplied: fallbackChargesPercent,
     };
   });
 
-  return { requiredWeeklyHours, scenarios };
+  return { requiredWeeklyHours, scenarios, currentTeamCost };
 }
 
 export function formatCurrency(value: number): string {

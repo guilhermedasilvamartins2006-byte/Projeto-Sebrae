@@ -1756,3 +1756,47 @@ img {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Print Styles (Mini-relatórios tributários)
+   ========================================================================== */
+
+@media print {
+  .site-header,
+  .site-footer,
+  .no-print,
+  .tax-report__actions,
+  .tax-report__scope,
+  .dashboard-sidebar {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0b1b2b !important;
+  }
+
+  .panel,
+  .kpi-card,
+  .hero-card__metric-box {
+    background: #ffffff !important;
+    color: #0b1b2b !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .data-table th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .data-table td,
+  .panel__subtitle,
+  .field__hint {
+    color: #1e293b !important;
+  }
+
+  .simulator-layout {
+    grid-template-columns: 1fr !important;
+  }
+}

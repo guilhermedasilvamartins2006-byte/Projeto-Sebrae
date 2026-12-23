@@ -255,15 +255,35 @@ export function seedDatabase(db: DatabaseSync): void {
       averageMonthlySalary: 1680,
       includeCharges: true,
       chargesPercent: 68,
+      taxSettings: {
+        regime: "simples_anexo_1_3_5" as const,
+        ratRate: 2,
+        fap: 1,
+        terceirosRate: 5.8,
+        includeProvisions: true,
+        includeFgtsFineProvision: true,
+        vtMonthlyTotal: 220,
+        vrMonthlyCompany: 0,
+      },
     };
     const sim2Inputs = {
       openingDays: 6,
       openingHoursPerDay: 10,
       requiredPeopleAtOnce: 1,
       currentEmployees: 2,
-      averageMonthlySalary: 1550,
+      averageMonthlySalary: 1621,
       includeCharges: false,
       chargesPercent: 68,
+      taxSettings: {
+        regime: "lucro_presumido_real" as const,
+        ratRate: 2,
+        fap: 1,
+        terceirosRate: 5.8,
+        includeProvisions: true,
+        includeFgtsFineProvision: true,
+        vtMonthlyTotal: 0,
+        vrMonthlyCompany: 0,
+      },
     };
 
     const insertSim = db.prepare(`

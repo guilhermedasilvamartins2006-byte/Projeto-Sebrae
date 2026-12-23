@@ -20,10 +20,10 @@ interface SiteHeaderProps {
 const navigation = [
   { label: "Início", href: "/" },
   { label: "Simulador", href: "/simulador" },
+  { label: "Tributação", href: "/tributacao" },
   { label: "Escalas", href: "/escalas" },
   { label: "Modelos", href: "/modelos" },
   { label: "Planos", href: "/planos" },
-  { label: "Como funciona", href: "/como-funciona" },
   { label: "Dúvidas", href: "/duvidas" },
 ];
 
