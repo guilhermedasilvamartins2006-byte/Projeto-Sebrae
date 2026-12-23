@@ -1,16 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
+import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "STE Escalas — planeje sua operação com clareza",
+  title: {
+    default: "STE Escalas — planeje sua operação 5x2 com clareza",
+    template: "%s | STE Escalas",
+  },
   description:
-    "Explore uma demonstração interativa para entender cobertura, equipe e estimativas de custo na transição para escalas 5x2.",
-  applicationName: "Escala 5x2",
+    "Plataforma para simulação de cobertura, comparação de cenários 44h/42h/40h e montagem interativa de escalas 5x2.",
+  applicationName: "STE Escalas",
   openGraph: {
-    title: "STE Escalas — planeje sua operação com clareza",
+    title: "STE Escalas — planeje sua operação 5x2 com clareza",
     description:
-      "Compare cenários de cobertura e veja como pequenas mudanças afetam a sua operação.",
+      "Simule cobertura, organize equipes e monte escalas 5x2 com validação visual.",
     locale: "pt_BR",
     type: "website",
   },
@@ -20,19 +28,25 @@ export const viewport: Viewport = {
   themeColor: "#07192e",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const user = await getCurrentUser();
+  const initialUser = user
+    ? { id: user.id, name: user.name, email: user.email, role: user.role }
+    : null;
+
   return (
     <html lang="pt-BR">
       <body>
-        {children}
-        <aside className="demo-watermark" aria-label="Esta é uma versão de demonstração">
-          <svg className="demo-watermark__icon" aria-hidden="true" viewBox="0 0 16 16" fill="none">
-            <rect x="1.5" y="2" width="13" height="9.5" rx="2" />
-            <path d="M5.5 14h5M8 11.5V14" />
-            <circle cx="8" cy="6.75" r="1.5" />
-          </svg>
-          <span>DEMO</span>
-        </aside>
+        <a className="skip-link" href="#conteudo-principal">
+          Pular para o conteúdo principal
+        </a>
+        <div className="app-frame">
+          <SiteHeader initialUser={initialUser} />
+          <main id="conteudo-principal" className="app-main">
+            {children}
+          </main>
+          <SiteFooter />
+        </div>
       </body>
     </html>
   );
