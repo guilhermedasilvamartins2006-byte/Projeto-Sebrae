@@ -978,10 +978,17 @@ img {
 }
 
 .hero-card__metric-box {
-  padding: 14px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: rgba(6, 24, 44, 0.72);
+  min-width: 0;
+}
+
+.template-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
 }
 
 .hero-card__metric-box strong {

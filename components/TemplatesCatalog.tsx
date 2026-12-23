@@ -113,7 +113,7 @@ export default function TemplatesCatalog({ initialTemplates }: TemplatesCatalogP
 
               <p style={{ margin: 0, color: "var(--muted)" }}>{tpl.summary}</p>
 
-              <div className="form-grid" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
+              <div className="template-metrics-grid">
                 <div className="hero-card__metric-box">
                   <strong style={{ fontSize: "1.2rem" }}>{tpl.openingDays}d</strong>
                   <small>por semana</small>
@@ -127,7 +127,7 @@ export default function TemplatesCatalog({ initialTemplates }: TemplatesCatalogP
                   <small>equipe base</small>
                 </div>
                 <div className="hero-card__metric-box">
-                  <strong style={{ fontSize: "1.05rem" }}>{formatCurrency(tpl.averageMonthlySalary)}</strong>
+                  <strong style={{ fontSize: "1rem", whiteSpace: "nowrap" }}>{formatCurrency(tpl.averageMonthlySalary)}</strong>
                   <small>salário médio</small>
                 </div>
               </div>
