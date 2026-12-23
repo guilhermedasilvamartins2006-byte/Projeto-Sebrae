@@ -14,6 +14,8 @@ export interface SimulationInputs {
   requiredPeopleAtOnce: number;
   currentEmployees: number;
   averageMonthlySalary: number;
+  includeCharges?: boolean;
+  chargesPercent?: number;
 }
 
 export interface ScenarioResult {
@@ -26,6 +28,8 @@ export interface ScenarioResult {
   fullTimeEquivalent: number;
   hourlyReference: number;
   grossSalaryEquivalent: number;
+  estimatedWithCharges: number;
+  chargesPercentApplied: number;
 }
 
 export interface SimulationResult {
@@ -33,7 +37,14 @@ export interface SimulationResult {
   scenarios: ScenarioResult[];
 }
 
-export type SimulationField = keyof SimulationInputs;
+export type SimulationField =
+  | "openingDays"
+  | "openingHoursPerDay"
+  | "requiredPeopleAtOnce"
+  | "currentEmployees"
+  | "averageMonthlySalary";
+
+export const DEFAULT_CHARGES_PERCENT = 68;
 
 export const DEFAULT_SIMULATION_INPUTS: SimulationInputs = {
   openingDays: 7,
@@ -41,6 +52,8 @@ export const DEFAULT_SIMULATION_INPUTS: SimulationInputs = {
   requiredPeopleAtOnce: 1,
   currentEmployees: 2,
   averageMonthlySalary: 1500,
+  includeCharges: false,
+  chargesPercent: DEFAULT_CHARGES_PERCENT,
 };
 
 export const SIMULATION_FIELD_RULES: Record<
@@ -53,6 +66,13 @@ export const SIMULATION_FIELD_RULES: Record<
   currentEmployees: { label: "Pessoas na equipe atual", min: 1, max: 100, step: 1 },
   averageMonthlySalary: { label: "Salário bruto mensal médio", min: 1, max: 100000, step: 0.01 },
 };
+
+export function validateChargesPercent(value: number): string | undefined {
+  if (!Number.isFinite(value) || value < 0 || value > 120) {
+    return "Informe um percentual de encargos entre 0% e 120%.";
+  }
+  return undefined;
+}
 
 export function validateSimulationField(field: SimulationField, value: number): string | undefined {
   const rule = SIMULATION_FIELD_RULES[field];
@@ -72,10 +92,20 @@ export function validateSimulationField(field: SimulationField, value: number): 
 export function validateSimulationInputs(inputs: SimulationInputs): string[] {
   const errors: string[] = [];
 
-  for (const [field, rule] of Object.entries(SIMULATION_FIELD_RULES) as [SimulationField, (typeof SIMULATION_FIELD_RULES)[SimulationField]][]) {
+  for (const [field, rule] of Object.entries(SIMULATION_FIELD_RULES) as [
+    SimulationField,
+    (typeof SIMULATION_FIELD_RULES)[SimulationField],
+  ][]) {
     const error = validateSimulationField(field, inputs[field]);
     if (error) {
       errors.push(`${rule.label}: ${error.charAt(0).toLowerCase()}${error.slice(1)}`);
+    }
+  }
+
+  if (inputs.includeCharges && inputs.chargesPercent !== undefined) {
+    const chargesError = validateChargesPercent(inputs.chargesPercent);
+    if (chargesError) {
+      errors.push(`Encargos estimados: ${chargesError.charAt(0).toLowerCase()}${chargesError.slice(1)}`);
     }
   }
 
@@ -90,6 +120,11 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
   const requiredWeeklyHours =
     inputs.openingDays * inputs.openingHoursPerDay * inputs.requiredPeopleAtOnce;
 
+  const chargesPercentApplied =
+    inputs.includeCharges && Number.isFinite(inputs.chargesPercent)
+      ? Math.max(0, Math.min(120, inputs.chargesPercent ?? DEFAULT_CHARGES_PERCENT))
+      : 0;
+
   const scenarios = WEEKLY_HOUR_SCENARIOS.map((weeklyHours): ScenarioResult => {
     const divisor = DIVISORS_BY_WEEKLY_HOURS[weeklyHours];
     const availableWeeklyHours = inputs.currentEmployees * weeklyHours;
@@ -97,6 +132,10 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
     const spareHours = Math.max(0, availableWeeklyHours - requiredWeeklyHours);
     const fullTimeEquivalent = requiredWeeklyHours / weeklyHours;
     const hourlyReference = inputs.averageMonthlySalary / divisor;
+    const grossSalaryEquivalent =
+      (uncoveredHours / weeklyHours) * inputs.averageMonthlySalary;
+    const estimatedWithCharges =
+      grossSalaryEquivalent * (1 + chargesPercentApplied / 100);
 
     return {
       weeklyHours,
@@ -107,9 +146,9 @@ export function calculateSimulation(inputs: SimulationInputs): SimulationResult 
       spareHours,
       fullTimeEquivalent,
       hourlyReference,
-      // A proportional gross-wage reference only. It does not include payroll charges.
-      grossSalaryEquivalent:
-        (uncoveredHours / weeklyHours) * inputs.averageMonthlySalary,
+      grossSalaryEquivalent,
+      estimatedWithCharges,
+      chargesPercentApplied,
     };
   });
 
