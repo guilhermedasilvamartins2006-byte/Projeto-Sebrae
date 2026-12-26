@@ -15,65 +15,83 @@ const scenarioTitles: Record<ScenarioResult["weeklyHours"], string> = {
 export default function ScenarioCard({ result, isHighlighted = false }: ScenarioCardProps) {
   const hasGap = result.uncoveredHours > 0;
   const hasSpare = result.spareHours > 0;
-  const coveragePercent = Math.min(
-    100,
-    (result.availableWeeklyHours / result.requiredWeeklyHours) * 100,
-  );
+  const coveragePercent =
+    result.requiredWeeklyHours > 0
+      ? Math.min(100, (result.availableWeeklyHours / result.requiredWeeklyHours) * 100)
+      : 100;
 
   const statusLabel = hasGap
-    ? `Faltam ${formatHours(result.uncoveredHours)}h por semana`
+    ? `Faltam ${formatHours(result.uncoveredHours)}h/sem`
     : hasSpare
-      ? `Folga de ${formatHours(result.spareHours)}h por semana`
-      : "Cobertura no limite";
+      ? `Folga de ${formatHours(result.spareHours)}h/sem`
+      : "Cobertura exata";
 
   return (
     <article className={`scenario-card ${isHighlighted ? "scenario-card--highlighted" : ""}`}>
       <div className="scenario-card__top">
         <div>
           <p className="scenario-card__eyebrow">{scenarioTitles[result.weeklyHours]}</p>
-          <h3>{result.weeklyHours}<span>h</span><small> / semana</small></h3>
+          <h3>
+            {result.weeklyHours}h<small> / semana</small>
+          </h3>
         </div>
-        <span className={`scenario-card__status ${hasGap ? "scenario-card__status--warning" : ""}`}>
-          <i />{statusLabel}
+        <span className={`badge ${hasGap ? "badge--warning" : "badge--success"}`}>
+          {statusLabel}
         </span>
       </div>
 
       <div className="scenario-card__capacity">
         <div>
-          <span>Capacidade da equipe</span>
-          <strong>{formatHours(result.availableWeeklyHours)}<small>h</small></strong>
+          <span>Capacidade</span>
+          <strong>{formatHours(result.availableWeeklyHours)}h</strong>
         </div>
         <div>
-          <span>Necessidade da operação</span>
-          <strong>{formatHours(result.requiredWeeklyHours)}<small>h</small></strong>
+          <span>Necessidade</span>
+          <strong>{formatHours(result.requiredWeeklyHours)}h</strong>
         </div>
       </div>
 
       <div
-        className="scenario-card__progress"
+        className="progress-bar"
         role="progressbar"
         aria-label={`Cobertura da equipe para ${result.weeklyHours} horas semanais`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(coveragePercent)}
       >
-        <span className={hasGap ? "scenario-card__progress-fill--warning" : ""} style={{ width: `${coveragePercent}%` }} />
+        <span
+          className={`progress-bar__fill ${hasGap ? "progress-bar__fill--warning" : "progress-bar__fill--success"}`}
+          style={{ width: `${coveragePercent}%` }}
+        />
       </div>
-      <div className="scenario-card__details">
-        <span><Icon name="users" size={15} /> {formatHours(result.fullTimeEquivalent)} pessoas equivalentes</span>
-        <span>Hora de referência: {formatCurrency(result.hourlyReference)}</span>
+
+      <div className="scenario-card__capacity">
+        <span>
+          <Icon name="users" size={14} /> {formatHours(result.fullTimeEquivalent)} equiv.
+        </span>
+        <span>Hora: {formatCurrency(result.hourlyReference)}</span>
       </div>
-      {hasGap ? (
-        <div className="scenario-card__estimate">
-          <span>Salário bruto proporcional estimado</span>
-          <strong>{formatCurrency(result.grossSalaryEquivalent)}<small> / mês</small></strong>
-        </div>
-      ) : (
-        <div className="scenario-card__estimate scenario-card__estimate--covered">
-          <span>Estimativa salarial</span>
-          <strong>Sem déficit de horas</strong>
-        </div>
-      )}
+
+      <div className="scenario-card__estimate">
+        {hasGap ? (
+          <>
+            <span>Salário bruto proporcional estimado</span>
+            <strong>{formatCurrency(result.grossSalaryEquivalent)} / mês</strong>
+            {result.chargesPercentApplied > 0 ? (
+              <small>
+                Com +{result.chargesPercentApplied}% encargos didáticos:{" "}
+                {formatCurrency(result.estimatedWithCharges)} / mês
+              </small>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <span>Estimativa salarial</span>
+            <strong>Sem déficit de horas</strong>
+            <small>Divisor didático: {result.divisor}</small>
+          </>
+        )}
+      </div>
     </article>
   );
 }
