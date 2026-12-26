@@ -33,6 +33,8 @@ O banco SQLite (`data/ste.db`) é criado e populado automaticamente de forma ide
 - **Senha:** `SteDemo!2026`
 - **Perfil:** Administrador local (`Mercado Modelo STE`), com 2 equipes, 5 colaboradores, 2 simulações, 2 escalas 5x2 e 2 leads de exemplo.
 
+A conta e os dados demo são criados automaticamente apenas fora de produção. Em produção (`NODE_ENV=production`), a conta demo/admin e o botão rápido em `/login` ficam desabilitados por padrão — defina `STE_SEED_DEMO_USER=true` somente em implantações de demonstração descartáveis.
+
 ## Scripts disponíveis
 
 - `npm run dev` — servidor de desenvolvimento Next.js
@@ -40,7 +42,7 @@ O banco SQLite (`data/ste.db`) é criado e populado automaticamente de forma ide
 - `npm run start` — servidor de produção
 - `npm run typecheck` — verificação TypeScript (`tsc --noEmit`)
 - `npm run db:seed` — inicializa o arquivo SQLite local
-- `npm run test:unit` — testes unitários (`lib/simulator.ts` e `lib/schedule.ts`)
+- `npm run test:unit` — testes unitários (`lib/simulator.ts`, `lib/schedule.ts`, `lib/taxation.ts` e `lib/seed.ts`)
 - `npm run test:api` — testes de integração ponta a ponta da API REST em banco temporário
 - `npm run test` — executa toda a suíte unitária e de integração
 

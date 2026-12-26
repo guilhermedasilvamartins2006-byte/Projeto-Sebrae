@@ -1,10 +1,14 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { calculateSimulation } from "@/lib/simulator";
-import { analyzeSchedule, generateSuggested5x2Schedule } from "@/lib/schedule";
+import { calculateSimulation } from "./simulator.ts";
+import { analyzeSchedule, generateSuggested5x2Schedule } from "./schedule.ts";
 
 export const DEMO_USER_EMAIL = "demo@steescalas.com.br";
 export const DEMO_USER_PASSWORD = "SteDemo!2026";
+
+export function isDemoSeedEnabled(): boolean {
+  return process.env.NODE_ENV !== "production" || process.env.STE_SEED_DEMO_USER === "true";
+}
 
 function hashPasswordRaw(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -167,6 +171,12 @@ export function seedDatabase(db: DatabaseSync): void {
       JSON.stringify(tpl.tips),
       now,
     );
+  }
+
+  // Never create the documented demo administrator or demo records in production by default.
+  // Opt in only for intentionally disposable demo deployments.
+  if (!isDemoSeedEnabled()) {
+    return;
   }
 
   // Seed demo admin user idempotently

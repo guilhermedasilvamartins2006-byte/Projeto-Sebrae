@@ -40,6 +40,7 @@ test("API integration suite: health, auth, CRUD, isolation, templates, leads, CS
         ...process.env,
         STE_DB_PATH: dbPath,
         STE_COOKIE_SECURE: "false",
+        STE_SEED_DEMO_USER: "true",
         NODE_ENV: "production",
       },
       stdio: "ignore",
@@ -64,6 +65,25 @@ test("API integration suite: health, auth, CRUD, isolation, templates, leads, CS
   });
 
   await waitForServer();
+
+  // 0. SSR routes respond with expected status codes
+  for (const route of [
+    "/",
+    "/simulador",
+    "/escalas",
+    "/modelos",
+    "/tributacao",
+    "/planos",
+    "/como-funciona",
+    "/duvidas",
+    "/login",
+    "/cadastro",
+  ]) {
+    const res = await fetch(`${BASE_URL}${route}`);
+    assert.equal(res.status, 200, `Expected 200 for ${route}, got ${res.status}`);
+  }
+  const panelRedirect = await fetch(`${BASE_URL}/painel`, { redirect: "manual" });
+  assert.equal(panelRedirect.status, 307);
 
   // 1. Health check
   const healthRes = await fetch(`${BASE_URL}/api/health`);

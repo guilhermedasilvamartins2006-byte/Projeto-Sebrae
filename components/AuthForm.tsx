@@ -8,9 +8,14 @@ import Icon from "@/components/ui/Icon";
 interface AuthFormProps {
   mode: "login" | "register";
   nextPath?: string;
+  showDemoLogin?: boolean;
 }
 
-export default function AuthForm({ mode, nextPath = "/painel" }: AuthFormProps) {
+export default function AuthForm({
+  mode,
+  nextPath = "/painel",
+  showDemoLogin = false,
+}: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [companyName, setCompanyName] = useState("");
@@ -137,7 +142,7 @@ export default function AuthForm({ mode, nextPath = "/painel" }: AuthFormProps) 
                 : "Criar conta e acessar painel"}
           </button>
 
-          {mode === "login" ? (
+          {mode === "login" && showDemoLogin ? (
             <button type="button" className="button button--outline button--full" onClick={fillDemo}>
               <Icon name="sparkles" size={16} /> Preencher conta demonstração
             </button>

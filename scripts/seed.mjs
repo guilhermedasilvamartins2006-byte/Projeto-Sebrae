@@ -69,14 +69,20 @@ CREATE TABLE IF NOT EXISTS leads (
 `);
 
 const now = new Date().toISOString();
-const existingDemo = db.prepare("SELECT id FROM users WHERE email = ?").get("demo@steescalas.com.br");
-if (!existingDemo) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync("SteDemo!2026", salt, 64).toString("hex");
-  db.prepare(
-    "INSERT INTO users (id, name, email, password_hash, company_name, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).run("user-demo-ste", "Equipe Demo STE", "demo@steescalas.com.br", `scrypt:${salt}:${hash}`, "Mercado Modelo STE", "admin", now);
-}
+const seedDemoUser =
+  process.env.NODE_ENV !== "production" || process.env.STE_SEED_DEMO_USER === "true";
 
-console.log(`Banco SQLite inicializado em ${dbPath}. Os demais dados demo serão garantidos automaticamente na inicialização da aplicação.`);
+if (seedDemoUser) {
+  const existingDemo = db.prepare("SELECT id FROM users WHERE email = ?").get("demo@steescalas.com.br");
+  if (!existingDemo) {
+    const salt = crypto.randomBytes(16).toString("hex");
+    const hash = crypto.scryptSync("SteDemo!2026", salt, 64).toString("hex");
+    db.prepare(
+      "INSERT INTO users (id, name, email, password_hash, company_name, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run("user-demo-ste", "Equipe Demo STE", "demo@steescalas.com.br", `scrypt:${salt}:${hash}`, "Mercado Modelo STE", "admin", now);
+  }
+  console.log(`Banco SQLite inicializado em ${dbPath}. Conta demo garantida; os demais dados demo serão garantidos automaticamente na inicialização da aplicação.`);
+} else {
+  console.log(`Banco SQLite inicializado em ${dbPath}. Conta demo/admin ignorada em produção (defina STE_SEED_DEMO_USER=true apenas para demonstrações descartáveis).`);
+}
 db.close();
